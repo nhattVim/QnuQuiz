@@ -1,6 +1,21 @@
 class ApiConstants {
-  // static const String baseUrl = 'http://localhost:8080';
-  static const String baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://qnuquiz.onrender.com');
+  static String get baseUrl {
+    const value = String.fromEnvironment('API_BASE_URL');
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        uri.userInfo.isNotEmpty) {
+      throw StateError(
+        'Set API_BASE_URL using --dart-define when building QnuQuiz.',
+      );
+    }
+    return value.replaceFirst(RegExp(r'/+$'), '');
+  }
+
   static const String health = '/actuator/health';
   static const String auth = '/api/auth';
   static const String users = '/api/users';
