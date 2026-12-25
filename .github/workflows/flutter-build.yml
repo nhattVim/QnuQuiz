@@ -17,9 +17,15 @@ jobs:
     # BUILD ANDROID
     # ============================================================
     build-android:
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         steps:
             - uses: actions/checkout@v6
+
+            - name: Setup JDK 21
+              uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: "21"
 
             - name: Setup Flutter
               uses: subosito/flutter-action@v2
@@ -30,7 +36,10 @@ jobs:
               run: flutter pub get
 
             - name: Build Android APK
-              run: flutter build apk --debug -t lib/main.dart
+              run: |
+                  flutter config --jdk-dir="$JAVA_HOME"
+                  java -version
+                  flutter build apk --debug -t lib/main.dart
 
             - name: Move APK to root
               run: mv build/app/outputs/flutter-apk/app-debug.apk QnuQuiz.apk
@@ -45,7 +54,7 @@ jobs:
     # BUILD IOS
     # ============================================================
     build-ios:
-        runs-on: macos-latest
+        runs-on: macos-15
         steps:
             - uses: actions/checkout@v6
 
@@ -75,7 +84,7 @@ jobs:
     # BUILD WINDOWS
     # ============================================================
     build-windows:
-        runs-on: windows-latest
+        runs-on: windows-2022
         steps:
             - uses: actions/checkout@v6
 
