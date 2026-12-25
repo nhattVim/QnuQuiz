@@ -20,3 +20,5 @@ For local app testing, use flutter run --dart-define=API_BASE_URL=http://10.0.2.
 - Backend full regression (H2 memory): the original e83c4e5 snapshot had exactly 22 failing/error test IDs (17 assertion failures, 5 context errors). The R2 branch had the identical 22 IDs; no new failures in the existing suite. These existing controller test issues are outside storage migration and must not be mistaken for a green whole backend suite.
 - Flutter 3.35.7 (same as repository CI): strict flutter analyze reports no issues; 140/140 unit tests pass, including 5 focused R2 client tests.
 - Legacy URLs are passed through, with no deletion or rewriting of Appwrite originals. Production legacy file availability has not been audited.
+
+- Android debug APK built successfully with Flutter 3.35.7 / Gradle 8.12. Local artifact 164645701 bytes, SHA-256 1b741e05c7436cbac068efe12f5c22314d966d11ed48a62638bac38376beaca2. ZIP CRC and APK signature verified; exact R2 credential scan of APK entries returned zero. APK is not tracked in Git. No emulator/phone was connected, so device execution and production legacy media playback were not verified.
