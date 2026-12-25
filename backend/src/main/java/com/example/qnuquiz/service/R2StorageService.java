@@ -33,11 +33,11 @@ public class R2StorageService {
     private static final Map<String, String> TYPES = Map.of("jpg", "image/jpeg", "jpeg", "image/jpeg", "png", "image/png", "gif", "image/gif", "webp", "image/webp", "mp4", "video/mp4", "webm", "video/webm", "mp3", "audio/mpeg", "wav", "audio/wav");
     private final String endpoint, access, secret, bucket, region;
 
-    public R2StorageService(@Value("${S3_ENDPOINT:}") String endpoint,
-            @Value("${S3_ACCESS_KEY_ID:}") String access,
-            @Value("${S3_SECRET_ACCESS_KEY:}") String secret,
-            @Value("${S3_BUCKET:}") String bucket,
-            @Value("${S3_REGION:auto}") String region) {
+    public R2StorageService(@Value("${r2.endpoint:}") String endpoint,
+            @Value("${r2.access-key-id:}") String access,
+            @Value("${r2.secret-access-key:}") String secret,
+            @Value("${r2.bucket:}") String bucket,
+            @Value("${r2.region:auto}") String region) {
         this.endpoint = endpoint; this.access = access; this.secret = secret; this.bucket = bucket; this.region = region;
     }
 

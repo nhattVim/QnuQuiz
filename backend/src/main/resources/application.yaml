@@ -5,3 +5,11 @@ spring:
         multipart:
             max-file-size: 50MB
             max-request-size: 51MB
+
+# Cloudflare R2 storage. Real credentials are supplied by the deployment environment.
+r2:
+    endpoint: "${S3_ENDPOINT:}"
+    access-key-id: "${S3_ACCESS_KEY_ID:}"
+    secret-access-key: "${S3_SECRET_ACCESS_KEY:}"
+    bucket: "${S3_BUCKET:}"
+    region: "${S3_REGION:auto}"
