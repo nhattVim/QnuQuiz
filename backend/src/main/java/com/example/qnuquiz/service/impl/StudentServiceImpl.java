@@ -109,6 +109,9 @@ public class StudentServiceImpl implements StudentService {
         user.setEmail(request.getEmail());
         user.setPhoneNumber(request.getPhoneNumber());
         if (request.getAvatarUrl() != null) {
+            if (com.example.qnuquiz.service.R2StorageService.isReference(request.getAvatarUrl())
+                    && !java.util.Objects.equals(user.getAvatarUrl(), request.getAvatarUrl()))
+                throw new IllegalArgumentException("Use the avatar upload endpoint for R2");
             user.setAvatarUrl(request.getAvatarUrl());
         }
         user.setUpdatedAt(new Timestamp(System.currentTimeMillis()));

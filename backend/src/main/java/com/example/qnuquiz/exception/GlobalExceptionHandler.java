@@ -65,7 +65,7 @@ public class GlobalExceptionHandler {
     }
 
     // 5. Handle Access Denied (Access denied - @PreAuthorize failed)
-    @ExceptionHandler({ AccessDeniedException.class, AuthorizationDeniedException.class })
+    @ExceptionHandler({ AccessDeniedException.class, org.springframework.security.access.AccessDeniedException.class, AuthorizationDeniedException.class })
     public ResponseEntity<Map<String, Object>> handleAccessDenied(Exception ex) {
         log.warn("Access denied: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(

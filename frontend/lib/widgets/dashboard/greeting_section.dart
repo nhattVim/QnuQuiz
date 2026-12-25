@@ -1,3 +1,4 @@
+import 'package:frontend/widgets/media/storage_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_boxicons/flutter_boxicons.dart';
 import 'package:frontend/pages/notification_page.dart';
@@ -139,7 +140,7 @@ class GreetingSection extends StatelessWidget {
       radius: 20,
       backgroundColor: colorScheme.primaryContainer,
       child: ClipOval(
-        child: Image.network(
+        child: StorageImage(
           avatarUrl!,
           width: 40,
           height: 40,

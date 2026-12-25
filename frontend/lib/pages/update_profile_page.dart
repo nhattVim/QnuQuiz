@@ -11,6 +11,7 @@ import 'package:frontend/models/teacher_model.dart';
 import 'package:frontend/models/user_model.dart';
 import 'package:frontend/providers/service_providers.dart';
 import 'package:frontend/providers/user_provider.dart';
+import 'package:frontend/widgets/media/storage_image.dart';
 
 class UpdateProfilePage extends ConsumerStatefulWidget {
   const UpdateProfilePage({super.key});
@@ -114,55 +115,7 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
     try {
       String? newAvatarUrl = _currentAvatarUrl;
 
-      // Upload new avatar if selected
-      if (_selectedAvatarFile != null) {
-        setState(() {
-          _isUploadingAvatar = true;
-        });
-
-        try {
-          // Delete old avatar from Appwrite if exists
-          if (_currentAvatarUrl != null && _currentAvatarUrl!.isNotEmpty) {
-            try {
-              await ref
-                  .read(appwriteServiceProvider)
-                  .deleteFileByUrl(_currentAvatarUrl);
-            } catch (e) {
-              // Log but continue even if deletion fails
-              debugPrint('Failed to delete old avatar: $e');
-            }
-          }
-
-          // Upload new avatar
-          newAvatarUrl = await ref
-              .read(appwriteServiceProvider)
-              .uploadFile(
-                file: _selectedAvatarFile!,
-                fileName:
-                    'avatar_${user.username}_${DateTime.now().millisecondsSinceEpoch}.jpg',
-              );
-        } catch (e) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Lỗi khi upload avatar: $e'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-          setState(() {
-            _isLoading = false;
-            _isUploadingAvatar = false;
-          });
-          return;
-        } finally {
-          setState(() {
-            _isUploadingAvatar = false;
-          });
-        }
-      }
-
-      // Update profile with new avatar URL
+      // Save profile fields without changing the stored avatar reference first.
       switch (user.role) {
         case 'STUDENT':
           if (_profileData is StudentModel) {
@@ -175,7 +128,6 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                   phoneNumber: _phoneNumberController.text.trim(),
                   departmentId: student.departmentId,
                   classId: student.classId,
-                  avatarUrl: newAvatarUrl,
                 );
           }
           break;
@@ -190,7 +142,6 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                   phoneNumber: _phoneNumberController.text.trim(),
                   departmentId: teacher.departmentId,
                   title: teacher.title,
-                  avatarUrl: newAvatarUrl,
                 );
           }
           break;
@@ -201,9 +152,17 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                 fullName: _fullNameController.text.trim(),
                 email: _emailController.text.trim(),
                 phoneNumber: _phoneNumberController.text.trim(),
-                avatarUrl: newAvatarUrl,
               );
           break;
+      }
+
+      if (_selectedAvatarFile != null) {
+        if (mounted) setState(() => _isUploadingAvatar = true);
+        try {
+          newAvatarUrl = await ref.read(mediaFileServiceProvider).uploadAvatar(_selectedAvatarFile!);
+        } finally {
+          if (mounted) setState(() => _isUploadingAvatar = false);
+        }
       }
 
       final updatedUser = user.copyWith(
@@ -291,25 +250,11 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                     onTap: _isLoading ? null : _pickAvatar,
                     child: Stack(
                       children: [
-                        CircleAvatar(
+                        StorageAvatar(
                           radius: 60,
                           backgroundColor: Colors.pink[300],
-                          backgroundImage: _selectedAvatarFile != null
-                              ? FileImage(_selectedAvatarFile!)
-                              : (displayAvatarUrl != null &&
-                                        displayAvatarUrl.isNotEmpty
-                                    ? NetworkImage(displayAvatarUrl)
-                                    : null),
-                          child:
-                              (_selectedAvatarFile == null &&
-                                  (displayAvatarUrl == null ||
-                                      displayAvatarUrl.isEmpty))
-                              ? const Icon(
-                                  Icons.person,
-                                  size: 70,
-                                  color: Colors.white,
-                                )
-                              : null,
+                          localImage: _selectedAvatarFile != null ? FileImage(_selectedAvatarFile!) : null,
+                          url: displayAvatarUrl,
                         ),
                         Positioned(
                           bottom: 0,

@@ -26,6 +26,14 @@ public class MediaFileController {
         return ResponseEntity.status(HttpStatus.CREATED).body(mediaFile);
     }
 
+    @PostMapping(value="/upload", consumes="multipart/form-data")
+    @PreAuthorize("hasAnyRole('ADMIN','TEACHER')")
+    public ResponseEntity<MediaFileDto> uploadMediaFile(@RequestParam Long questionId,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(required=false) String description) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mediaFileService.uploadMediaFile(questionId,file,description));
+    }
+
     @GetMapping("/question/{questionId}")
     public ResponseEntity<List<MediaFileDto>> getMediaFilesByQuestionId(@PathVariable Long questionId) {
         List<MediaFileDto> mediaFiles = mediaFileService.getMediaFilesByQuestionId(questionId);

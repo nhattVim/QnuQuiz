@@ -7,6 +7,7 @@ import java.util.List;
 
 public interface MediaFileService {
     MediaFileDto createMediaFile(CreateMediaFileRequest request);
+    MediaFileDto uploadMediaFile(Long questionId, org.springframework.web.multipart.MultipartFile file, String description);
     List<MediaFileDto> getMediaFilesByQuestionId(Long questionId);
     MediaFileDto getMediaFileById(Long id);
     void deleteMediaFile(Long id);

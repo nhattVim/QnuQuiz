@@ -1,3 +1,5 @@
+import 'package:frontend/services/storage_url.dart';
+import 'package:frontend/widgets/media/storage_image.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:just_audio/just_audio.dart';
@@ -24,6 +26,7 @@ class MediaViewer extends StatefulWidget {
 class _MediaViewerState extends State<MediaViewer> {
   VideoPlayerController? _videoController;
   AudioPlayer? _audioPlayer;
+  int _generation = 0;
   bool _isVideoInitialized = false;
   bool _isVideoPlaying = false;
   bool _isAudioPlaying = false;
@@ -37,7 +40,26 @@ class _MediaViewerState extends State<MediaViewer> {
   }
 
   @override
+  void didUpdateWidget(MediaViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.media.fileUrl != oldWidget.media.fileUrl || widget.media.mimeType != oldWidget.media.mimeType) {
+      _generation++;
+      _videoController?.dispose();
+      _audioPlayer?.dispose();
+      _videoController = null;
+      _audioPlayer = null;
+      _isVideoInitialized = false;
+      _isVideoPlaying = false;
+      _isAudioPlaying = false;
+      _audioDuration = Duration.zero;
+      _audioPosition = Duration.zero;
+      _initializeMedia();
+    }
+  }
+
+  @override
   void dispose() {
+    _generation++;
     _videoController?.dispose();
     _audioPlayer?.dispose();
     super.dispose();
@@ -49,18 +71,20 @@ class _MediaViewerState extends State<MediaViewer> {
     }
 
     final mimeType = widget.media.mimeType?.toLowerCase() ?? '';
-    
+    final generation = _generation;
     if (mimeType.startsWith('video/')) {
       try {
-        _videoController = VideoPlayerController.networkUrl(
-          Uri.parse(widget.media.fileUrl!),
-        );
-        await _videoController!.initialize();
+        final url = await StorageUrl.resolve(widget.media.fileUrl!);
+        if (!mounted || generation != _generation) return;
+        final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+        _videoController = controller;
+        await controller.initialize();
+        if (!mounted || generation != _generation) return;
         
         _videoController!.addListener(() {
-          if (mounted) {
+          if (mounted && generation == _generation) {
             setState(() {
-              _isVideoPlaying = _videoController!.value.isPlaying;
+              _isVideoPlaying = controller.value.isPlaying;
             });
           }
         });
@@ -71,16 +95,20 @@ class _MediaViewerState extends State<MediaViewer> {
           });
         }
       } catch (e) {
-        debugPrint('Error initializing video: $e');
+        debugPrint('Unable to initialize video');
       }
     } else if (mimeType.startsWith('audio/')) {
       try {
-        _audioPlayer = AudioPlayer();
-        await _audioPlayer!.setUrl(widget.media.fileUrl!);
+        final url = await StorageUrl.resolve(widget.media.fileUrl!);
+        if (!mounted || generation != _generation) return;
+        final player = AudioPlayer();
+        _audioPlayer = player;
+        await player.setUrl(url);
+        if (!mounted || generation != _generation) return;
         _audioDuration = _audioPlayer!.duration ?? Duration.zero;
         
         _audioPlayer!.positionStream.listen((position) {
-          if (mounted) {
+          if (mounted && generation == _generation) {
             setState(() {
               _audioPosition = position;
             });
@@ -88,7 +116,7 @@ class _MediaViewerState extends State<MediaViewer> {
         });
         
         _audioPlayer!.playerStateStream.listen((state) {
-          if (mounted) {
+          if (mounted && generation == _generation) {
             setState(() {
               _isAudioPlaying = state.playing;
             });
@@ -99,7 +127,7 @@ class _MediaViewerState extends State<MediaViewer> {
           setState(() {});
         }
       } catch (e) {
-        debugPrint('Error initializing audio: $e');
+        debugPrint('Unable to initialize audio');
       }
     }
   }
@@ -133,7 +161,7 @@ class _MediaViewerState extends State<MediaViewer> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.network(
+        child: StorageImage(
           widget.media.fileUrl!,
           width: widget.width,
           height: widget.height,

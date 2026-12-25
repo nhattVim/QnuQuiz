@@ -1,3 +1,4 @@
+import 'package:frontend/widgets/media/storage_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -88,16 +89,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             padding: EdgeInsets.only(left: 20.w, right: 20.w, top: 4.h),
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 50.r,
-                  backgroundColor: Colors.purple[200],
-                  backgroundImage: avatarUrl != null && avatarUrl.isNotEmpty
-                      ? NetworkImage(avatarUrl) as ImageProvider
-                      : null,
-                  child: avatarUrl == null || avatarUrl.isEmpty
-                      ? Icon(Icons.person, size: 70.sp, color: Colors.white)
-                      : null,
-                ),
+                StorageAvatar(radius: 50.r, backgroundColor: Colors.purple[200], url: avatarUrl),
                 SizedBox(height: 8.h),
                 Text(
                   user.fullName ?? user.username,

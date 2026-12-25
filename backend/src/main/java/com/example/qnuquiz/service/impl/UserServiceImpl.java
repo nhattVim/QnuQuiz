@@ -104,6 +104,9 @@ public class UserServiceImpl implements UserService {
         existingUser.setPhoneNumber(userDto.getPhoneNumber());
         existingUser.setRole(userDto.getRole().toUpperCase());
         if (userDto.getAvatarUrl() != null) {
+            if (com.example.qnuquiz.service.R2StorageService.isReference(userDto.getAvatarUrl())
+                    && !java.util.Objects.equals(existingUser.getAvatarUrl(), userDto.getAvatarUrl()))
+                throw new IllegalArgumentException("Use the avatar upload endpoint for R2");
             existingUser.setAvatarUrl(userDto.getAvatarUrl());
         }
         existingUser.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
@@ -127,6 +130,9 @@ public class UserServiceImpl implements UserService {
         user.setEmail(userDto.getEmail());
         user.setPhoneNumber(userDto.getPhoneNumber());
         if (userDto.getAvatarUrl() != null) {
+            if (com.example.qnuquiz.service.R2StorageService.isReference(userDto.getAvatarUrl())
+                    && !java.util.Objects.equals(user.getAvatarUrl(), userDto.getAvatarUrl()))
+                throw new IllegalArgumentException("Use the avatar upload endpoint for R2");
             user.setAvatarUrl(userDto.getAvatarUrl());
         }
         user.setUpdatedAt(new Timestamp(System.currentTimeMillis()));

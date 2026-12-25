@@ -1,3 +1,4 @@
+import 'package:frontend/widgets/media/storage_image.dart';
 import 'package:flutter/material.dart';
 import 'package:frontend/models/media_file_model.dart';
 import 'package:frontend/widgets/media/media_viewer.dart';
@@ -55,7 +56,7 @@ class _QuizQuestionState extends State<QuizQuestion> {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.network(
+              child: StorageImage(
                 widget.imageUrl!,
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stackTrace) {

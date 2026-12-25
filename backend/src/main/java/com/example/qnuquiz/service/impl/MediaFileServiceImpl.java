@@ -28,10 +28,47 @@ public class MediaFileServiceImpl implements MediaFileService {
     private final MediaFileRepository mediaFileRepository;
     private final QuestionRepository questionRepository;
     private final UserRepository userRepository;
+    private final com.example.qnuquiz.service.R2StorageService storage;
+
+    private Questions requireEditor(Long questionId) {
+        var user = SecurityUtils.getCurrentUser();
+        if (user == null) throw new org.springframework.security.access.AccessDeniedException("Login required");
+        var question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new EntityNotFoundException("Question not found"));
+        boolean admin = user.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean teacher = user.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_TEACHER"));
+        if (!admin && (!teacher || question.getUsers() == null || !user.getId().equals(question.getUsers().getId())))
+            throw new org.springframework.security.access.AccessDeniedException("Not question owner");
+        return question;
+    }
 
     @Override
+    @org.springframework.cache.annotation.CacheEvict(value="allQuestionsOfExam",allEntries=true)
+    @Transactional
+    public MediaFileDto uploadMediaFile(Long questionId, org.springframework.web.multipart.MultipartFile file, String description) {
+        requireEditor(questionId);
+        var user = userRepository.findById(SecurityUtils.getCurrentUserId()).orElseThrow();
+        var uploaded = storage.upload(file, "media/"+questionId, false);
+        MediaFiles mediaFile = new MediaFiles();
+        mediaFile.setFileName(uploaded.name());
+        mediaFile.setFileUrl(uploaded.ref());
+        mediaFile.setMimeType(uploaded.mime());
+        mediaFile.setSizeBytes(uploaded.size());
+        mediaFile.setUsers(user);
+        mediaFile.setRelatedTable("questions");
+        mediaFile.setRelatedId(String.valueOf(questionId));
+        mediaFile.setDescription(description);
+        mediaFile.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+        return toDto(mediaFileRepository.saveAndFlush(mediaFile));
+    }
+
+    @Override
+    @org.springframework.cache.annotation.CacheEvict(value="allQuestionsOfExam",allEntries=true)
     @Transactional
     public MediaFileDto createMediaFile(CreateMediaFileRequest request) {
+        requireEditor(request.getQuestionId());
+        if (com.example.qnuquiz.service.R2StorageService.isReference(request.getFileUrl()))
+            throw new IllegalArgumentException("Use the multipart upload endpoint for R2");
         var currentUserId = SecurityUtils.getCurrentUserId();
         Users user = null;
         if (currentUserId != null) {
@@ -76,24 +113,30 @@ public class MediaFileServiceImpl implements MediaFileService {
     }
 
     @Override
+    @org.springframework.cache.annotation.CacheEvict(value="allQuestionsOfExam",allEntries=true)
     @Transactional
     public void deleteMediaFile(Long id) {
         MediaFiles mediaFile = mediaFileRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Media file not found with id: " + id));
-        
-        // Backend only handles URL metadata, file deletion is handled by frontend
+
+        if (!"questions".equals(mediaFile.getRelatedTable()))
+            throw new IllegalArgumentException("Not a question media file");
+        requireEditor(Long.parseLong(mediaFile.getRelatedId()));
         mediaFileRepository.deleteById(id);
+        storage.deleteAfterCommit(mediaFile.getFileUrl());
         log.info("Media file metadata deleted: ID={}", id);
     }
 
     @Override
+    @org.springframework.cache.annotation.CacheEvict(value="allQuestionsOfExam",allEntries=true)
     @Transactional
     public void deleteMediaFilesByQuestionId(Long questionId) {
+        requireEditor(questionId);
         List<MediaFiles> mediaFiles = mediaFileRepository.findByRelatedTableAndRelatedId(
             "questions", String.valueOf(questionId));
-        
-        // Backend only handles URL metadata, file deletion is handled by frontend
+
         mediaFileRepository.deleteByRelatedTableAndRelatedId("questions", String.valueOf(questionId));
+        mediaFiles.forEach(m -> storage.deleteAfterCommit(m.getFileUrl()));
         log.info("Media files metadata deleted for question: ID={}, count={}", questionId, mediaFiles.size());
     }
 
@@ -105,7 +148,7 @@ public class MediaFileServiceImpl implements MediaFileService {
             } catch (NumberFormatException e) {
             }
         }
-        
+
         return MediaFileDto.builder()
                 .id(mediaFile.getId())
                 .fileName(mediaFile.getFileName())

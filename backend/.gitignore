@@ -35,3 +35,7 @@ build/
 ### H2DB ###
 /data/*.mv.db
 /data/*.trace.db
+
+.env
+.env.*
+!.env.example

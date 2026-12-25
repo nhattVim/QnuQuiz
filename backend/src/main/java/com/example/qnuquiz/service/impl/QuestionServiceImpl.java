@@ -137,14 +137,15 @@ public class QuestionServiceImpl implements QuestionService {
         List<Long> optionIds = optionsToDelete.stream()
                 .map(QuestionOptions::getId)
                 .collect(Collectors.toList());
-        
+
         if (!optionIds.isEmpty()) {
             examAnswerRepository.setQuestionOptionsToNullByOptionIds(optionIds);
         }
-        
+
         examAnswerRepository.deleteByQuestionIds(ids);
-        
+
         questionOptionsRepository.deleteAllByQuestions_IdIn(ids);
+        for (Long id : ids) mediaFileService.deleteMediaFilesByQuestionId(id);
         questionsRepository.deleteAllById(ids);
     }
 

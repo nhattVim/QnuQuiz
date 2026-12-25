@@ -285,7 +285,7 @@ class _QuestionEditScreenState extends ConsumerState<QuestionEditScreen> {
 
     try {
       final mediaFileService = ref.read(mediaFileServiceProvider);
-      // Delete from Appwrite first, then from backend
+      // Backend deletes metadata then cleans up R2 after commit
       await mediaFileService.deleteMediaFile(
         media.id!,
         fileUrl: media.fileUrl,

@@ -1,3 +1,4 @@
+import 'package:frontend/widgets/media/storage_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:frontend/models/ranking_model.dart';
@@ -41,11 +42,7 @@ class RankingTopCard extends StatelessWidget {
                     ),
                 ],
               ),
-              child: CircleAvatar(
-                backgroundImage: NetworkImage(
-                  rank.avatarUrl ?? "https://i.pravatar.cc/150",
-                ),
-              ),
+              child: StorageAvatar(radius: avatarSize / 2, url: rank.avatarUrl),
             ),
             Positioned(
               bottom: -6.h,

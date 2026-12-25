@@ -1,3 +1,4 @@
+import 'package:frontend/widgets/media/storage_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:frontend/models/ranking_model.dart';
@@ -27,10 +28,7 @@ class RankingListItem extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 20.r,
-              backgroundImage: NetworkImage(rank.avatarUrl!),
-            ),
+            StorageAvatar(radius: 20.r, url: rank.avatarUrl),
             SizedBox(width: 16.w),
             Expanded(
               child: Column(

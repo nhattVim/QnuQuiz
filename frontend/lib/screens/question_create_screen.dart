@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:frontend/constants/appwrite_constants.dart';
+import 'package:frontend/constants/storage_constants.dart';
 import 'package:frontend/providers/service_providers.dart';
 
 class QuestionCreateScreen extends ConsumerStatefulWidget {
@@ -394,8 +394,8 @@ class _QuestionCreateScreenState extends ConsumerState<QuestionCreateScreen> {
         final file = result.files.single;
         
         // Validate file size
-        if (file.size > AppwriteConstants.maxVideoSize) {
-          const maxSizeMB = AppwriteConstants.maxVideoSize ~/ (1024 * 1024);
+        if (file.size > StorageConstants.maxVideoSize) {
+          const maxSizeMB = StorageConstants.maxVideoSize ~/ (1024 * 1024);
           _showError('File quá lớn. Tối đa $maxSizeMB MB');
           return;
         }
