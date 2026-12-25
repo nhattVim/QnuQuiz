@@ -131,6 +131,37 @@ class R2ApiLiveTest {
             mvc.perform(delete("/api/media-files/"+mediaId).header("Authorization",auth(teacher)))
                 .andExpect(status().isNoContent());assertFalse(media.existsById(mediaId));
             assertEquals(404,getStatus(mediaUrl));mediaRef=null;
+            // Optional real container fixtures (silent/non-sensitive); never stored in Git.
+            String fixtureDir = System.getenv("QNUQUIZ_R2_FIXTURE_DIR");
+            if (fixtureDir != null && !fixtureDir.isBlank()) {
+                for (String filename : new String[]{"qa.mp4","qa.mp3"}) {
+                    String mime = filename.endsWith(".mp4") ? "video/mp4" : "audio/mpeg";
+                    byte[] fixture = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(fixtureDir, filename));
+                    var m=json.readTree(mvc.perform(multipart("/api/media-files/upload")
+                        .file(new MockMultipartFile("file", filename, mime, fixture))
+                        .param("questionId",id).header("Authorization",auth(teacher)))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+                    long mid=m.get("id").asLong();mediaRef=m.get("fileUrl").asText();
+                    assertEquals(mime,m.get("mimeType").asText());
+                    URI signed=url(mediaRef,student);
+                    var whole=http.send(HttpRequest.newBuilder(signed).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+                    assertEquals(200,whole.statusCode());assertArrayEquals(fixture,whole.body());
+                    assertEquals(mime,whole.headers().firstValue("Content-Type").orElse(""));
+                    var range=http.send(HttpRequest.newBuilder(signed).header("Range","bytes=0-127")
+                        .header("Origin","http://localhost:8765").GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+                    assertEquals(206,range.statusCode());
+                    assertArrayEquals(java.util.Arrays.copyOf(fixture,128),range.body());
+                    assertEquals("bytes 0-127/"+fixture.length,range.headers().firstValue("Content-Range").orElse(""));
+                    String allow=range.headers().firstValue("Access-Control-Allow-Origin").orElse("");
+                    boolean cors=allow.equals("*")||allow.equals("http://localhost:8765");
+                    URI unsigned=new URI(signed.getScheme(), signed.getAuthority(), signed.getPath(), null, null);
+                    assertNotEquals(200,getStatus(unsigned));
+                    mvc.perform(delete("/api/media-files/"+mid).header("Authorization",auth(teacher)))
+                        .andExpect(status().isNoContent());
+                    assertFalse(media.existsById(mid));assertEquals(404,getStatus(signed));mediaRef=null;
+                    System.out.println("R2 fixture "+filename+" "+fixture.length+" bytes: MIME/GET/Range206/unsigned denied/cleanup PASS; CORS local test origin allowed="+cors);
+                }
+            }
             // No deletion of old link outside R2; update only authenticated user's avatar.
             student.setAvatarUrl("https://legacy.example.invalid/avatar.png");student=users.saveAndFlush(student);
             avatar1=json.readTree(mvc.perform(multipart("/api/storage/avatar").file(file()).header("Authorization",auth(student)))
