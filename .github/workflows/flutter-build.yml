@@ -8,30 +8,15 @@ on:
 permissions:
     contents: write
 
-env:
-    API_BASE_URL: ${{ vars.API_BASE_URL }}
-
 defaults:
     run:
         working-directory: frontend
 
 jobs:
-    validate-config:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Check backend URL
-              working-directory: .
-              run: |
-                  if [[ ! "$API_BASE_URL" =~ ^https?://[^/]+ ]]; then
-                      echo "::error::Set API_BASE_URL in repository Actions variables."
-                      exit 1
-                  fi
-
     # ============================================================
     # BUILD ANDROID
     # ============================================================
     build-android:
-        needs: validate-config
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v6
@@ -45,7 +30,7 @@ jobs:
               run: flutter pub get
 
             - name: Build Android APK
-              run: flutter build apk --debug -t lib/main.dart "--dart-define=API_BASE_URL=$API_BASE_URL"
+              run: flutter build apk --debug -t lib/main.dart
 
             - name: Move APK to root
               run: mv build/app/outputs/flutter-apk/app-debug.apk QnuQuiz.apk
@@ -60,7 +45,6 @@ jobs:
     # BUILD IOS
     # ============================================================
     build-ios:
-        needs: validate-config
         runs-on: macos-latest
         steps:
             - uses: actions/checkout@v6
@@ -74,7 +58,7 @@ jobs:
               run: flutter pub get
 
             - name: Build iOS (Simulator)
-              run: flutter build ios --debug --no-codesign -t lib/main.dart "--dart-define=API_BASE_URL=$API_BASE_URL"
+              run: flutter build ios --debug --no-codesign -t lib/main.dart
 
             - name: Zip iOS App
               run: |
@@ -91,7 +75,6 @@ jobs:
     # BUILD WINDOWS
     # ============================================================
     build-windows:
-        needs: validate-config
         runs-on: windows-latest
         steps:
             - uses: actions/checkout@v6
@@ -108,7 +91,7 @@ jobs:
               run: flutter pub get
 
             - name: Build Windows
-              run: flutter build windows -t lib/main_admin.dart "--dart-define=API_BASE_URL=$env:API_BASE_URL"
+              run: flutter build windows -t lib/main_admin.dart
 
             - name: Create Inno Setup Script
               shell: powershell
@@ -146,7 +129,6 @@ jobs:
     # BUILD LINUX
     # ============================================================
     build-linux:
-        needs: validate-config
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v6
@@ -168,7 +150,7 @@ jobs:
               run: flutter pub get
 
             - name: Build Linux
-              run: flutter build linux -t lib/main_admin.dart "--dart-define=API_BASE_URL=$API_BASE_URL"
+              run: flutter build linux -t lib/main_admin.dart
 
             - name: Compress Linux Build
               run: |
